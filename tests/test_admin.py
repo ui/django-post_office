@@ -1,6 +1,7 @@
 import base64
 import os
 
+from django.conf import settings
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -162,6 +163,14 @@ class EmailTemplateAdminPreviewTest(TestCase):
         permission = Permission.objects.get(content_type__app_label='post_office', codename='view_emailtemplate')
         staff.user_permissions.add(permission)
         self.assertEqual(client.get(url).status_code, 200)
+
+    def test_preview_can_be_framed_by_the_admin(self):
+        # Projects created by ``startproject`` deny framing, which would block the preview iframes.
+        middleware = settings.MIDDLEWARE + ['django.middleware.clickjacking.XFrameOptionsMiddleware']
+        with override_settings(MIDDLEWARE=middleware):
+            response = self.client.get(self.preview_url(self.template, 'html'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-Frame-Options'], 'SAMEORIGIN')
 
     def test_change_view_shows_preview_iframes(self):
         translation = self.template.translated_templates.create(

@@ -17,6 +17,7 @@ from django.urls import path, re_path, reverse
 from django.utils.html import escape, format_html
 from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from .fields import CommaSeparatedEmailField
@@ -524,7 +525,8 @@ class EmailTemplateAdmin(EmailTemplatePreviewMixin, admin.ModelAdmin):
         urls = [
             path(
                 '<int:pk>/preview/<str:part>/',
-                admin_view(self.preview),
+                # The change page shows the preview in an iframe, which ``X-Frame-Options: DENY`` would block.
+                admin_view(xframe_options_sameorigin(self.preview)),
                 name='post_office_emailtemplate_preview',
             ),
         ]
