@@ -1,6 +1,9 @@
 Changelog
 =========
 
+## Master
+* Added a rendered preview of email templates to the admin, using a new `example_context` field on `EmailTemplate`. Run `migrate` after upgrading. Thanks @wolph!
+
 ## Version 3.13 (2026-11-14)
 * Added MIMEPart handling in Django 6+. Thanks @selwin!
 * Email templates are now cached so sending multiple emails with the same template is now faster. Thanks @selwin!
