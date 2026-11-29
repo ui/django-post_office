@@ -9,7 +9,7 @@ from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
 
-from post_office.admin import AttachmentInline
+from post_office.admin import AttachmentInline, EmailAdmin
 from post_office.models import Attachment, Email, EmailTemplate
 
 
@@ -28,6 +28,15 @@ class EmailAdminTest(TestCase):
 
         self.request = MockRequest()
         self.request.user = MockSuperUser()
+
+    def test_shortened_subject_reflects_template_edit(self):
+        email_admin = EmailAdmin(Email, self.site)
+        template = EmailTemplate(subject='Hi {{ name }}')
+        email = Email(template=template, context={'name': 'Ann'})
+        self.assertEqual(email_admin.shortened_subject(email), 'Hi Ann')
+
+        template.subject = 'Bye {{ name }}'
+        self.assertEqual(email_admin.shortened_subject(email), 'Bye Ann')
 
     def test_attachmentinline_contentdisposition_header(self):
         email = Email.objects.create(to=['to@example.com'], from_email='from@example.com', subject='Subject')
