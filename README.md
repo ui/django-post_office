@@ -632,6 +632,34 @@ POST_OFFICE = {
 }
 ```
 
+### Attachment Upload Path
+
+By default attachments are stored under
+`post_office_attachments/<year>/<month>/<day>/<uuid>.<ext>`. To choose a different path,
+set `ATTACHMENT_UPLOAD_TO` to the dotted path of a callable that takes `(instance, filename)`
+and returns the path, like a `FileField`'s `upload_to`:
+
+```python
+# myproject/attachments.py
+from uuid import uuid4
+
+
+def attachment_upload_to(instance, filename):
+    extension = filename.rsplit('.', 1)[-1]
+    return f'mail/attachments/{uuid4().hex}.{extension}'
+```
+
+```python
+POST_OFFICE = {
+    ...
+    'ATTACHMENT_UPLOAD_TO': 'myproject.attachments.attachment_upload_to',
+}
+```
+
+Post Office sets `instance.name` to the original filename before calling it, so the callable
+does not need to. The returned path must fit the file field's 100-character limit. Changing
+this setting does not move attachments that are already stored, and it needs no migration.
+
 
 ### Batch Size
 
