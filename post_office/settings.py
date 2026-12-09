@@ -172,6 +172,16 @@ def get_file_storage():
     return default_storage
 
 
+def get_attachment_upload_to():
+    """Returns the callable configured in ATTACHMENT_UPLOAD_TO, or None.
+
+    The callable takes (instance, filename) like a FileField's upload_to.
+    """
+    if path := get_config().get('ATTACHMENT_UPLOAD_TO'):
+        return import_string(path)
+    return None
+
+
 CONTEXT_FIELD_CLASS = get_config().get('CONTEXT_FIELD_CLASS', 'django.db.models.JSONField')
 context_field_class = import_string(CONTEXT_FIELD_CLASS)
 

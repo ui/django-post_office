@@ -19,6 +19,7 @@ from .connections import connections
 from .logutils import setup_loghandlers
 from .settings import (
     context_field_class,
+    get_attachment_upload_to,
     get_default_mailer,
     get_file_storage,
     get_log_level,
@@ -351,9 +352,15 @@ class EmailTemplate(models.Model):
 
 
 def get_upload_path(instance, filename):
-    """Overriding to store the original filename"""
+    """Store the original filename, then build the storage path.
+
+    The path comes from the callable named in POST_OFFICE['ATTACHMENT_UPLOAD_TO'] when set,
+    otherwise post_office_attachments/<year>/<month>/<day>/<uuid>.<ext>.
+    """
     if not instance.name:
         instance.name = filename  # set original filename
+    if upload_to := get_attachment_upload_to():
+        return upload_to(instance, filename)
     date = timezone.now().date()
     filename = '{name}.{ext}'.format(name=uuid4().hex, ext=filename.split('.')[-1])
 
