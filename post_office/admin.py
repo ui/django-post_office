@@ -94,7 +94,7 @@ class CommaSeparatedEmailWidget(TextInput):
         return ','.join([item for item in value])
 
 
-@admin.action(description='Requeue selected emails')
+@admin.action(description='Requeue selected emails', permissions=['change'])
 def requeue(modeladmin, request, queryset):
     """An admin action to requeue emails."""
     queryset.update(status=STATUS.queued)
