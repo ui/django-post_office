@@ -9,7 +9,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import connection as db_connection
 from django.db.models import Q, QuerySet
-from django.template import Context, Engine, Template
+from django.template import Context, Template
 from django.utils import timezone
 
 from .connections import connections
@@ -30,7 +30,7 @@ from .settings import (
     get_threads_per_process,
 )
 from .signals import email_queued
-from .template import compile_template
+from .template import EmailTemplateRenderer
 from .utils import (
     create_attachments,
     get_email_template,
@@ -105,10 +105,10 @@ def create(
         # Like Django's send_mail(), text is only rendered as a template when templating is requested (#478).
         if template:
             # Same engine as django.template.Template; only templates are cached since one-off messages rarely repeat
-            engine = Engine.get_default()
-            subject = compile_template(template.subject, engine).render(_context)
-            message = compile_template(template.content, engine).render(_context)
-            html_message = compile_template(template.html_content, engine).render(_context)
+            renderer = EmailTemplateRenderer(template, _context)
+            subject, _ = renderer.render('subject')
+            message, _ = renderer.render('content')
+            html_message, _ = renderer.render('html_content')
         elif has_context:
             subject = Template(subject).render(_context)
             message = Template(message).render(_context)

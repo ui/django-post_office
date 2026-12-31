@@ -284,6 +284,40 @@ mail.send(
 )
 ```
 
+### Including another email template
+
+Use the `include_email_template` tag to share a signature or unsubscribe link
+between database email templates. For example, create an `EmailTemplate`
+named `footer` with a plain text body and an HTML body.
+
+```python
+from post_office.models import EmailTemplate
+
+EmailTemplate.objects.create(
+    name='footer',
+    content='Unsubscribe at {{ unsubscribe_url }}',
+    html_content='<a href="{{ unsubscribe_url }}">Unsubscribe</a>',
+)
+```
+
+Add the following to each body of the parent email template and pass
+`unsubscribe_url` in the email context.
+
+```django
+{% load post_office %}
+{% include_email_template "footer" %}
+```
+
+The tag renders the matching field of the included template (`subject`,
+`content`, or `html_content`) with the current context. It looks for the
+parent email's language first and falls back to the default template if
+there is no translation. An empty field stays empty.
+
+You can nest includes. Missing templates raise `TemplateDoesNotExist` and
+circular references raise `TemplateSyntaxError`. The tag works with the
+Django template language and leaves ordinary file-based `{% include %}`
+lookups unchanged.
+
 ### Inlined Images
 
 The Post Office template backend collects the images an HTML email references
