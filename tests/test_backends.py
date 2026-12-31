@@ -135,6 +135,18 @@ class BackendTest(TestCase):
         self.assertEqual(email.headers, {'Reply-To': 'replyto@example.com'})
 
     @override_settings(EMAIL_BACKEND='post_office.EmailBackend')
+    def test_reply_to_with_shared_headers(self):
+        headers = {'X-Source': 'shop'}
+        for team in ('sales', 'support'):
+            EmailMessage(
+                team, 'Hi', 'shop@example.com', ['user@example.com'], headers=headers, reply_to=[f'{team}@example.com']
+            ).send()
+
+        queued = Email.objects.order_by('pk')
+        self.assertEqual([email.headers['Reply-To'] for email in queued], ['sales@example.com', 'support@example.com'])
+        self.assertEqual(headers, {'X-Source': 'shop'})
+
+    @override_settings(EMAIL_BACKEND='post_office.EmailBackend')
     def test_reply_to_favors_explict_header(self):
         """
         Test that 'Reply-To' headers are correctly set, when reply_to property of

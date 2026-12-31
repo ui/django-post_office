@@ -34,7 +34,7 @@ class EmailBackend(BaseEmailBackend):
         for email_message in email_messages:
             subject = email_message.subject
             from_email = email_message.from_email
-            email_headers = email_message.extra_headers
+            email_headers = email_message.extra_headers.copy()
             if email_message.reply_to:
                 reply_to_header = ', '.join(str(v) for v in email_message.reply_to)
                 email_headers.setdefault('Reply-To', reply_to_header)
