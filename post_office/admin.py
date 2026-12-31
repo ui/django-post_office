@@ -11,7 +11,7 @@ from django.forms import BaseInlineFormSet
 from django.forms.widgets import TextInput
 from django.http import Http404
 from django.http.response import HttpResponse, HttpResponseNotFound, HttpResponseRedirect
-from django.template import Context, Engine
+from django.template import Context
 from django.urls import path
 from django.urls import re_path, reverse
 from django.utils.html import format_html
@@ -23,7 +23,7 @@ from .fields import CommaSeparatedEmailField
 from .models import STATUS, Attachment, Email, EmailTemplate, Log
 from .sanitizer import clean_html
 from .settings import PRE_DJANGO_6
-from .template import compile_template
+from .template import EmailTemplateRenderer
 
 # URI schemes are case-insensitive. Only rewrite ``cid:`` where it starts an attribute value or a CSS
 # ``url(...)`` argument (preceded by a quote, ``=`` or ``(``), so that ``cid:`` mentioned in the email's
@@ -168,8 +168,8 @@ class EmailAdmin(admin.ModelAdmin):
     )
     def shortened_subject(self, instance):
         if instance.context:
-            template = compile_template(instance.template.subject, Engine.get_default())
-            subject = template.render(Context(instance.context))
+            renderer = EmailTemplateRenderer(instance.template, Context(instance.context))
+            subject, _ = renderer.render('subject')
         else:
             subject = instance.subject
         return Truncator(subject).chars(100)

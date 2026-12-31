@@ -25,7 +25,7 @@ from .settings import (
     get_override_recipients,
     get_template_engine,
 )
-from .template import compile_template
+from .template import EmailTemplateRenderer, compile_template
 from .template.backends.post_office import PostOfficeTemplates
 from .validators import validate_email_with_name, validate_template_syntax
 
@@ -145,10 +145,10 @@ class Email(models.Model):
                 from_string = engine.from_string
             else:
                 from_string = partial(compile_template, engine=engine)
-            subject = from_string(self.template.subject).render(self.context)
-            plaintext_message = from_string(self.template.content).render(self.context)
-            multipart_template = from_string(self.template.html_content)
-            html_message = multipart_template.render(self.context)
+            renderer = EmailTemplateRenderer(self.template, self.context, from_string)
+            subject, _ = renderer.render('subject')
+            plaintext_message, _ = renderer.render('content')
+            html_message, multipart_template = renderer.render('html_content')
 
         else:
             subject = smart_str(self.subject)
