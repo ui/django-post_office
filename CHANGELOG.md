@@ -1,6 +1,10 @@
 Changelog
 =========
 
+## Version 3.14 (2026-12-31)
+* **Security fix:** The Django admin action to requeue selected emails now requires change permission for the `Email` model. Thanks @selwin!
+* Fixed an issue where messages that share a headers dictionary could use another message's `Reply-To` address. Thanks @emailshelp!
+
 ## Version 3.13 (2026-11-14)
 * Added MIMEPart handling in Django 6+. Thanks @selwin!
 * Email templates are now cached so sending multiple emails with the same template is now faster. Thanks @selwin!
