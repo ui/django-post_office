@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from django.test import RequestFactory, TestCase, override_settings
 from unittest import mock
@@ -272,3 +272,42 @@ class SESSignatureVerificationTest(TestCase):
         for url in invalid_urls:
             with self.subTest(url=url):
                 self.assertFalse(_is_valid_cert_url(url), f'Expected invalid: {url}')
+
+
+TRUSTED_TOPIC = 'arn:aws:sns:us-east-1:111111111111:ses-notifications'
+OTHER_TOPIC = 'arn:aws:sns:us-east-1:222222222222:other-topic'
+
+
+@mock.patch('post_office.webhooks.ses.verify_ses_signature', return_value=True)
+class SESTopicAndTimestampTest(TestCase):
+    """Tests for TRUSTED_TOPIC_ARNS and MAX_MESSAGE_AGE."""
+
+    def test_verify_signature_checks_topic_and_timestamp(self, mocked_verify):
+        if serialization is None:
+            self.skipTest('cryptography is required for SES signature tests')
+
+        now = datetime.now(timezone.utc)
+        fresh, old, future = ((now + timedelta(hours=hours)).strftime('%Y-%m-%dT%H:%M:%S.000Z') for hours in (0, -2, 2))
+        trusted = {'TRUSTED_TOPIC_ARNS': [TRUSTED_TOPIC]}
+        cases = [
+            # (SES config, TopicArn, Timestamp, expected)
+            ({}, OTHER_TOPIC, fresh, True),  # no trusted topics configured, any topic is accepted
+            (trusted, TRUSTED_TOPIC, fresh, True),
+            (trusted, OTHER_TOPIC, fresh, False),
+            (trusted, None, fresh, False),
+            ({'TRUSTED_TOPIC_ARNS': TRUSTED_TOPIC}, TRUSTED_TOPIC, fresh, True),  # single ARN as a string
+            ({'TRUSTED_TOPIC_ARNS': TRUSTED_TOPIC}, OTHER_TOPIC, fresh, False),
+            (trusted, TRUSTED_TOPIC, old, False),  # default max age is 1 hour
+            (trusted, TRUSTED_TOPIC, future, False),
+            ({**trusted, 'MAX_MESSAGE_AGE': 3 * 3600}, TRUSTED_TOPIC, old, True),
+            ({**trusted, 'MAX_MESSAGE_AGE': None}, TRUSTED_TOPIC, old, True),  # None disables the check
+            (trusted, TRUSTED_TOPIC, fresh[:-1], False),  # no timezone
+            (trusted, TRUSTED_TOPIC, 'not-a-date', False),
+            (trusted, TRUSTED_TOPIC, None, False),
+        ]
+        for config, topic_arn, timestamp, expected in cases:
+            payload = {'Signature': 'sig', 'SigningCertURL': 'url', 'TopicArn': topic_arn, 'Timestamp': timestamp}
+            request = RequestFactory().post('/webhook/ses/', data=json.dumps(payload), content_type='application/json')
+            with self.subTest(config=config, topic_arn=topic_arn, timestamp=timestamp):
+                with override_settings(POST_OFFICE={'WEBHOOKS': {'SES': config}}):
+                    self.assertEqual(SESWebhookHandler().verify_signature(request), expected)
